@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Stage</title>
+    <style>
+        /* --- ALL YOUR CSS (THE BEAUTY) --- */
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; margin: 0; color: #333; }
+        header { background: #6c5ce7; color: white; padding: 30px; text-align: center; }
+        .search-bar { padding: 12px; width: 80%; border-radius: 25px; border: none; margin-top: 15px; outline: none; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        nav { background: white; padding: 15px; display: flex; justify-content: center; gap: 30px; box-shadow: 0 2px 5px #ddd; position: sticky; top: 0; z-index: 100; }
+        nav span { cursor: pointer; font-weight: 600; color: #999; transition: 0.3s ease; border-bottom: 3px solid transparent; padding-bottom: 5px; }
+        nav span.active { color: #6c5ce7; border-bottom: 3px solid #6c5ce7; }
+
+        .container { max-width: 850px; margin: 30px auto; padding: 10px; }
+        .settings-card, .story-card { background: white; padding: 35px; border-radius: 18px; border: 1px solid #eee; margin-bottom: 30px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+
+        .profile-main-title { color: #6c5ce7; font-size: 26px; margin-bottom: 25px; border-bottom: 2px solid #f0f0f0; padding-bottom: 12px; }
+        .profile-section { margin-bottom: 30px; }
+        .section-title { display: block; font-weight: bold; margin-bottom: 12px; font-size: 16px; color: #444; }
+
+        input[type="text"], textarea, select { width: 100%; padding: 15px; border: 1px solid #ddd; border-radius: 10px; font-size: 16px; font-family: inherit; box-sizing: border-box; }
+        textarea { resize: none; overflow: hidden; line-height: 1.6; }
+
+        .button-row { display: flex; gap: 15px; margin-top: 20px; }
+        .publish-btn, .save-btn { background: #6c5ce7; color: white; border: none; padding: 15px 30px; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 16px; flex: 2; }
+        .draft-btn { background: #a29bfe; color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; font-weight: bold; flex: 1; }
+        .clear-btn { background: #ff7675; color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+
+        .support-container { background: #f9f9fb; padding: 20px; border-radius: 12px; border: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 12px; min-height: 60px; }
+        .reader-tag { background: #6c5ce7; color: white; padding: 8px 20px; border-radius: 50px; font-weight: bold; font-size: 14px; box-shadow: 0 4px 10px rgba(108, 92, 231, 0.2); }
+
+        .mini-story-card { background: white; padding: 15px; border-radius: 10px; border-left: 5px solid #6c5ce7; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .delete-btn { background: #ff7675; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+
+        .like-btn { border: 1px solid #ff7675; color: #ff7675; background: none; padding: 10px 25px; border-radius: 20px; cursor: pointer; font-weight: bold; margin-top: 15px; transition: 0.3s; }
+        .like-btn.active { background: #ff7675; color: white; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>It's Your Stage</h1>
+        <input type="text" id="searchInput" class="search-bar" placeholder="Search by title, author, or content..." onkeyup="searchStories()">
+    </header>
+
+    <nav id="mainNav">
+        <span onclick="showPage('home')">Home</span>
+        <span onclick="showPage('explore')">Explore</span>
+        <span onclick="showPage('community')">👥 Community</span>
+        <span onclick="showPage('profile')">👤 My Profile</span>
+    </nav>
+
+    <div class="container">
+        <div id="homePage" style="display:none;">
+            <div class="settings-card">
+                <h2 class="profile-main-title">Create Your Story</h2>
+                <div class="profile-section">
+                    <label class="section-title">Story Title:</label>
+                    <input type="text" id="storyTitleInput" placeholder="What is your story called?">
+                </div>
+                <div class="profile-section">
+                    <label class="section-title">Your Content:</label>
+                    <textarea id="storyInput" placeholder="Start writing your masterpiece here..." rows="5" oninput="countWords('storyInput', 'wordCount'); autoExpand(this)"></textarea>
+                    <div class="stats">Words: <span id="wordCount">0</span> <span id="draftStatus" style="margin-left:20px; color:#6c5ce7; font-weight:bold;"></span></div>
+                </div>
+                <div class="button-row">
+                    <button class="publish-btn" onclick="publishStory()">Publish Story</button>
+                    <button class="draft-btn" onclick="saveDraft()">Save Draft</button>
+                    <button class="clear-btn" onclick="clearDraft()">Clear Draft</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="explorePage">
+            <h2 class="profile-main-title">Explore Stories</h2>
+            <div id="storyFeed"></div>
+        </div>
+
+        <div id="communityPage" style="display:none;">
+            <h2 class="profile-main-title">Our Young Authors</h2>
+            <div class="user-list-simple">
+                <div class="user-row">
+                    <div class="user-avatar-small" style="background: #6c5ce7; color: white; border-radius: 50%; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px;">K</div>
+                    <div class="user-info" style="display: inline-block;">
+                        <strong id="displayCommName">Kinthusha</strong> 
+                        <span style="margin: 0 10px; color: #ccc;">|</span> 
+                        <span style="color: #6c5ce7;">Founder</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="profilePage" style="display:none;">
+            <div class="settings-card">
+                <h2 class="profile-main-title">My Profile Settings</h2>
+                
+                <div class="profile-section">
+                    <label class="section-title">Your pen name:</label>
+                    <input type="text" id="penNameInput" value="enter your pen name">
+                </div>
+
+                <div class="profile-section">
+                    <label class="section-title">About you:</label>
+                    <textarea id="aboutInput" placeholder="Tell us about yourself..." oninput="countWords('aboutInput', 'aboutWordDisplay'); autoExpand(this)"></textarea>
+                    <div class="stats">Words: <span id="aboutWordDisplay">0</span> / 50</div>
+                </div>
+
+                <div class="profile-section">
+                    <label class="section-title">Speciality (Hold Ctrl to pick many):</label>
+                    <select id="specialityMenu" class="custom-select" multiple style="height: 100px;">
+                        <option value="Novelist">Novels</option>
+                        <option value="Storyteller">Stories</option>
+                        <option value="Poet">Poems</option>
+                        <option value="Dramatist">Dramas</option>
+                    </select>
+                </div>
+
+                <div class="profile-section">
+                    <label class="section-title">Your support (<span id="supportCount">0</span> readers):</label>
+                    <div id="supportList" class="support-container">
+                        <p id="noReaders" style="color: #888;">No readers yet.</p>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <label class="section-title">My Stories (<span id="workCountDisplay">0</span> works):</label>
+                    <div id="myStoriesList" class="my-stories-container">
+                        <p id="noStories" style="color: #888;">No stories published yet.</p>
+                    </div>
+                </div>
+
+                <button class="save-btn" onclick="updateProfile()">Save & Update Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- ALL YOUR JAVASCRIPT (THE BRAINS) --- */
+        let totalReaders = 0;
+
+        window.onload = function() {
+            loadSavedData();
+            loadDraft();
+            showPage('explore');
+        };
+
+        function showPage(pageName) {
+            const pages = ['homePage', 'explorePage', 'profilePage', 'communityPage'];
+            pages.forEach(p => {
+                const el = document.getElementById(p);
+                if (el) el.style.display = 'none';
+            });
+            
+            const activePage = document.getElementById(pageName + 'Page');
+            if (activePage) activePage.style.display = 'block';
+
+            const navItems = document.querySelectorAll('nav span');
+            navItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('onclick').includes("'" + pageName + "'")) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        function countWords(id, displayId) {
+            let text = document.getElementById(id).value.trim();
+            let words = text === "" ? 0 : text.split(/\s+/).length;
+            document.getElementById(displayId).innerText = words;
+            if (id === 'aboutInput' && words > 50) document.getElementById(displayId).style.color = "red";
+            else document.getElementById(displayId).style.color = "inherit";
+        }
+
+        function toggleLike(btn) {
+            btn.classList.toggle('active');
+            let authorName = document.getElementById("penNameInput").value || "Kinthusha";
+            if (btn.classList.contains('active')) {
+                btn.innerText = "❤️ Liked!";
+                addReaderToUI(authorName, true);
+            } else {
+                btn.innerText = "❤️ Like";
+            }
+        }
+
+        function addReaderToUI(name, shouldSave) {
+            const supportList = document.getElementById('supportList');
+            if (!supportList) return;
+            const existingTags = Array.from(supportList.querySelectorAll('.reader-tag'));
+            if (existingTags.some(tag => tag.innerText === name)) return;
+
+            totalReaders++;
+            document.getElementById('supportCount').innerText = totalReaders;
+            if (document.getElementById('noReaders')) document.getElementById('noReaders').remove();
+
+            const tag = document.createElement('div');
+            tag.className = 'reader-tag';
+            tag.innerText = name;
+            supportList.appendChild(tag);
+
+            if (shouldSave) {
+                let list = JSON.parse(localStorage.getItem("readerList")) || [];
+                list.push(name);
+                localStorage.setItem("readerList", JSON.stringify(list));
+            }
+        }
+
+        function publishStory() {
+            let title = document.getElementById("storyTitleInput").value;
+            let text = document.getElementById("storyInput").value;
+            let author = document.getElementById("penNameInput").value || "Kinthusha";
+            if (!title || !text) return alert("Please fill in your story!");
+
+            let storyId = Date.now();
+            let newStory = { id: storyId, title: title, text: text, author: author };
+            let allStories = JSON.parse(localStorage.getItem("savedStories")) || [];
+            allStories.push(newStory);
+            localStorage.setItem("savedStories", JSON.stringify(allStories));
+
+            addStoryToUI(newStory);
+            addStoryToProfileUI(newStory);
+            updateWorkCount();
+            localStorage.removeItem("userDraft");
+            document.getElementById("storyTitleInput").value = "";
+            document.getElementById("storyInput").value = "";
+            showPage('explore');
+        }
+
+        function addStoryToUI(story) {
+            let card = document.createElement("div");
+            card.className = "story-card";
+            card.id = `story-card-${story.id}`;
+            card.innerHTML = `<h2>${story.title}</h2><p>By <strong>${story.author}</strong></p><p>${story.text}</p><button class="like-btn" onclick="toggleLike(this)">❤️ Like</button>`;
+            const feed = document.getElementById("storyFeed");
+            if(feed) feed.prepend(card);
+        }
+
+        function addStoryToProfileUI(story) {
+            const list = document.getElementById('myStoriesList');
+            if (!list) return;
+            if (document.getElementById('noStories')) document.getElementById('noStories').remove();
+            const miniCard = document.createElement('div');
+            miniCard.className = 'mini-story-card';
+            miniCard.id = `profile-story-${story.id}`;
+            miniCard.innerHTML = `<span><strong>${story.title}</strong></span><button class="delete-btn" onclick="deleteStory(${story.id})">Delete</button>`;
+            list.prepend(miniCard);
+        }
+
+        function deleteStory(id) {
+            if(!confirm("Delete this story?")) return;
+            let stories = JSON.parse(localStorage.getItem("savedStories")).filter(s => s.id !== id);
+            localStorage.setItem("savedStories", JSON.stringify(stories));
+            document.getElementById(`story-card-${id}`)?.remove();
+            document.getElementById(`profile-story-${id}`)?.remove();
+            updateWorkCount();
+        }
+
+        function updateProfile() {
+            let name = document.getElementById("penNameInput").value;
+            localStorage.setItem("penName", name);
+            document.getElementById("displayCommName").innerText = name;
+            alert("Profile Saved!");
+        }
+
+        function loadSavedData() {
+            let stories = JSON.parse(localStorage.getItem("savedStories")) || [];
+            let readers = JSON.parse(localStorage.getItem("readerList")) || [];
+            stories.forEach(s => { addStoryToUI(s); addStoryToProfileUI(s); });
+            readers.forEach(r => addReaderToUI(r, false));
+            updateWorkCount();
+        }
+
+        function updateWorkCount() {
+            const display = document.getElementById('workCountDisplay');
+            if(display) {
+                let count = JSON.parse(localStorage.getItem("savedStories") || "[]").length;
+                display.innerText = count;
+            }
+        }
+
+        function autoExpand(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+
+        function searchStories() {
+            let term = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.story-card').forEach(card => {
+                card.style.display = card.innerText.toLowerCase().includes(term) ? "block" : "none";
+            });
+        }
+
+        function saveDraft() {
+            let draft = { title: document.getElementById("storyTitleInput").value, text: document.getElementById("storyInput").value };
+            localStorage.setItem("userDraft", JSON.stringify(draft));
+            document.getElementById("draftStatus").innerText = "✔ Draft Saved";
+        }
+
+        function loadDraft() {
+            let saved = JSON.parse(localStorage.getItem("userDraft"));
+            if (saved) {
+                document.getElementById("storyTitleInput").value = saved.title;
+                document.getElementById("storyInput").value = saved.text;
+            }
+        }
+
+        function clearDraft() {
+            if(confirm("Start a fresh story?")) {
+                localStorage.removeItem("userDraft");
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
